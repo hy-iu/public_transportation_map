@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model BusStop {
+  id          String   @id @default(uuid())
+  name        String
+  latitude    Float
+  longitude   Float
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  routeStops RouteStop[]
+
+  @@map("bus_stops")
+}
+
+model BusRoute {
+  id             String   @id @default(uuid())
+  routeNumber    String   @unique
+  routeName      String
+  color          String   @default("#3b82f6")
+  type           RouteType @default(CITY)
+  startTime      String
+  endTime        String
+  frequency      Int?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  routeStops RouteStop[]
+
+  @@map("bus_routes")
+}
+
+model RouteStop {
+  id         String   @id @default(uuid())
+  routeId    String
+  stopId     String
+  sequence   Int
+  createdAt  DateTime @default(now())
+
+  route BusRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  stop  BusStop  @relation(fields: [stopId], references: [id], onDelete: Cascade)
+
+  @@unique([routeId, stopId])
+  @@unique([routeId, sequence])
+  @@map("route_stops")
+}
+
+enum RouteType {
+  CITY
+  SUBURBAN
+  EXPRESS
+}
