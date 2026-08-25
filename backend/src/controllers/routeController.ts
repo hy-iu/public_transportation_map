@@ -1,50 +1,17 @@
 import { Request, Response, NextFunction } from 'express'
+import { Prisma } from '@prisma/client'
 import { prisma } from '../lib/prisma'
-import { RouteQuerySchema, CreateRouteSchema } from '../types/schemas'
-
-// 转换数据库模型为API响应格式
-const formatRoute = (route: any) => ({
-  id: route.id,
-  routeNumber: route.routeNumber,
-  routeName: route.routeName,
-  color: route.color,
-  type: route.type.toLowerCase(),
-  operatingHours: {
-    start: route.startTime,
-    end: route.endTime,
-  },
-  frequency: route.frequency,
-  stops: route.routeStops
-    ?.sort((a: any, b: any) => a.sequence - b.sequence)
-    .map((rs: any) => ({
-      id: rs.stop.id,
-      name: rs.stop.name,
-      latitude: rs.stop.latitude,
-      longitude: rs.stop.longitude,
-      description: rs.stop.description,
-    })) || [],
-})
+import { formatRoute, routeWithStops } from '../lib/routePresenter'
+import { CreateRouteSchema, RouteQuerySchema, UpdateRouteSchema } from '../types/schemas'
 
 // 获取所有线路
 export const getAllRoutes = async (
-  req: Request,
+  _req: Request,
   res: Response,
   next: NextFunction
 ) => {
-    void req
   try {
-    const routes = await prisma.busRoute.findMany({
-      include: {
-        routeStops: {
-          include: {
-            stop: true,
-          },
-          orderBy: {
-            sequence: 'asc',
-          },
-        },
-      },
-    })
+    const routes = await prisma.busRoute.findMany(routeWithStops)
 
     const formattedRoutes = routes.map(formatRoute)
 
@@ -66,7 +33,7 @@ export const searchRoutes = async (
   try {
     const query = RouteQuerySchema.parse(req.query)
     
-    const where: any = {}
+    const where: Prisma.BusRouteWhereInput = {}
     
     if (query.routeNumber) {
       where.routeNumber = {
@@ -87,17 +54,8 @@ export const searchRoutes = async (
     }
 
     const routes = await prisma.busRoute.findMany({
+      ...routeWithStops,
       where,
-      include: {
-        routeStops: {
-          include: {
-            stop: true,
-          },
-          orderBy: {
-            sequence: 'asc',
-          },
-        },
-      },
     })
 
     const formattedRoutes = routes.map(formatRoute)
@@ -122,16 +80,7 @@ export const getRouteById = async (
 
     const route = await prisma.busRoute.findUnique({
       where: { id },
-      include: {
-        routeStops: {
-          include: {
-            stop: true,
-          },
-          orderBy: {
-            sequence: 'asc',
-          },
-        },
-      },
+      ...routeWithStops,
     })
 
     if (!route) {
@@ -176,16 +125,7 @@ export const createRoute = async (
           })),
         },
       },
-      include: {
-        routeStops: {
-          include: {
-            stop: true,
-          },
-          orderBy: {
-            sequence: 'asc',
-          },
-        },
-      },
+      ...routeWithStops,
     })
 
     res.status(201).json({
@@ -205,29 +145,23 @@ export const updateRoute = async (
 ) => {
   try {
     const { id } = req.params
-    const data = CreateRouteSchema.partial().parse(req.body)
+    const { stopIds, ...routeData } = UpdateRouteSchema.parse(req.body)
 
     const route = await prisma.busRoute.update({
       where: { id },
       data: {
-        routeNumber: data.routeNumber,
-        routeName: data.routeName,
-        color: data.color,
-        type: data.type,
-        startTime: data.startTime,
-        endTime: data.endTime,
-        frequency: data.frequency,
-      },
-      include: {
-        routeStops: {
-          include: {
-            stop: true,
+        ...routeData,
+        ...(stopIds && {
+          routeStops: {
+            deleteMany: {},
+            create: stopIds.map((stopId, index) => ({
+              stopId,
+              sequence: index + 1,
+            })),
           },
-          orderBy: {
-            sequence: 'asc',
-          },
-        },
+        }),
       },
+      ...routeWithStops,
     })
 
     res.json({

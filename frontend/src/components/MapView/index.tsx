@@ -1,7 +1,6 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { useMemo } from 'react'
 
 // 动态导入地图组件以避免SSR问题
 const DynamicMap = dynamic(() => import('./Map'), {

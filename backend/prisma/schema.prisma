@@ -48,7 +48,7 @@ model RouteStop {
   route BusRoute @relation(fields: [routeId], references: [id], onDelete: Cascade)
   stop  BusStop  @relation(fields: [stopId], references: [id], onDelete: Cascade)
 
-  @@unique([routeId, stopId])
+  @@index([routeId, stopId])
   @@unique([routeId, sequence])
   @@map("route_stops")
 }

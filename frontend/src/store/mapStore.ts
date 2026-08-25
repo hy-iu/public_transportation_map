@@ -14,9 +14,8 @@ interface MapStore {
   selectedStop: BusStop | null
   setSelectedStop: (stop: BusStop | null) => void
   
-  // 显示的线路列表（用于过滤）
-  visibleRoutes: string[]
-  setVisibleRoutes: (routeIds: string[]) => void
+  // 隐藏的线路列表；空数组表示所有线路均可见
+  hiddenRoutes: string[]
   toggleRouteVisibility: (routeId: string) => void
   
   // 搜索文本
@@ -40,13 +39,12 @@ export const useMapStore = create<MapStore>((set) => ({
   selectedStop: null,
   setSelectedStop: (stop) => set({ selectedStop: stop }),
   
-  visibleRoutes: [],
-  setVisibleRoutes: (routeIds) => set({ visibleRoutes: routeIds }),
+  hiddenRoutes: [],
   toggleRouteVisibility: (routeId) =>
     set((state) => ({
-      visibleRoutes: state.visibleRoutes.includes(routeId)
-        ? state.visibleRoutes.filter((id) => id !== routeId)
-        : [...state.visibleRoutes, routeId],
+      hiddenRoutes: state.hiddenRoutes.includes(routeId)
+        ? state.hiddenRoutes.filter((id) => id !== routeId)
+        : [...state.hiddenRoutes, routeId],
     })),
   
   searchText: '',

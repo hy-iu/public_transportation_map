@@ -27,16 +27,14 @@ function MapController() {
 }
 
 export default function Map() {
-  const { mapView, selectedRoute, visibleRoutes, setSelectedRoute } = useMapStore()
+  const { mapView, selectedRoute, hiddenRoutes, setSelectedRoute } = useMapStore()
   
-  const { data: routes = [], isLoading } = useQuery({
+  const { data: routes = [], isLoading, isError } = useQuery({
     queryKey: ['routes'],
     queryFn: getAllRoutes,
   })
 
-  const displayRoutes = routes.filter(
-    (route) => visibleRoutes.length === 0 || visibleRoutes.includes(route.id)
-  )
+  const displayRoutes = routes.filter((route) => !hiddenRoutes.includes(route.id))
 
   return (
     <MapContainer
@@ -95,6 +93,12 @@ export default function Map() {
       {isLoading && (
         <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-white px-4 py-2 rounded-lg shadow-lg z-[1000]">
           <p className="text-sm">加载线路数据中...</p>
+        </div>
+      )}
+
+      {isError && (
+        <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-red-50 text-red-700 px-4 py-2 rounded-lg shadow-lg z-[1000]">
+          <p className="text-sm">线路数据加载失败，请稍后重试。</p>
         </div>
       )}
     </MapContainer>

@@ -1,0 +1,15 @@
+{
+    "prisma.pinToPrisma6": true,
+    "sqltools.connections": [
+        {
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "localhost",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "transport_map",
+            "database": "transport_map",
+            "username": "bjergsen"
+        }
+    ]
+}

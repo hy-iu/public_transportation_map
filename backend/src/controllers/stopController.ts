@@ -1,14 +1,14 @@
 import { Request, Response, NextFunction } from 'express'
 import { prisma } from '../lib/prisma'
+import { formatRoute, routeWithStops } from '../lib/routePresenter'
 import { CreateStopSchema } from '../types/schemas'
 
 // 获取所有站点
 export const getAllStops = async (
-  req: Request,
+  _req: Request,
   res: Response,
   next: NextFunction
 ) => {
-  void req
   try {
     const stops = await prisma.busStop.findMany()
 
@@ -26,7 +26,7 @@ export const getStopById = async (
   req: Request,
   res: Response,
   next: NextFunction
-): Promise<void | Response<any, Record<string, any>>> => {
+): Promise<void> => {
   try {
     const { id } = req.params
 
@@ -35,10 +35,11 @@ export const getStopById = async (
     })
 
     if (!stop) {
-      return res.status(404).json({
+      res.status(404).json({
         success: false,
         message: 'Stop not found',
       })
+      return
     }
 
     res.json({
@@ -59,47 +60,18 @@ export const getRoutesByStop = async (
   try {
     const { id } = req.params
 
-    const routeStops = await prisma.routeStop.findMany({
-      where: { stopId: id },
-      include: {
-        route: {
-          include: {
-            routeStops: {
-              include: {
-                stop: true,
-              },
-              orderBy: {
-                sequence: 'asc',
-              },
-            },
-          },
+    const routes = await prisma.busRoute.findMany({
+      ...routeWithStops,
+      where: {
+        routeStops: {
+          some: { stopId: id },
         },
       },
     })
 
-    const routes = routeStops.map((rs: { route: { id: any; routeNumber: any; routeName: any; color: any; type: string; startTime: any; endTime: any; frequency: any; routeStops: { stop: { id: any; name: any; latitude: any; longitude: any; description: any } }[] } }) => ({
-      id: rs.route.id,
-      routeNumber: rs.route.routeNumber,
-      routeName: rs.route.routeName,
-      color: rs.route.color,
-      type: rs.route.type.toLowerCase(),
-      operatingHours: {
-        start: rs.route.startTime,
-        end: rs.route.endTime,
-      },
-      frequency: rs.route.frequency,
-      stops: rs.route.routeStops.map((rst: { stop: { id: any; name: any; latitude: any; longitude: any; description: any } }) => ({
-        id: rst.stop.id,
-        name: rst.stop.name,
-        latitude: rst.stop.latitude,
-        longitude: rst.stop.longitude,
-        description: rst.stop.description,
-      })),
-    }))
-
     res.json({
       success: true,
-      data: routes,
+      data: routes.map(formatRoute),
     })
   } catch (error) {
     next(error)

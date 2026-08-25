@@ -9,10 +9,10 @@ import type { BusRoute } from '@/types'
 
 export default function Sidebar() {
   const [searchText, setSearchText] = useState('')
-  const { selectedRoute, setSelectedRoute, visibleRoutes, toggleRouteVisibility, setMapView } =
+  const { selectedRoute, setSelectedRoute, hiddenRoutes, toggleRouteVisibility, setMapView } =
     useMapStore()
 
-  const { data: routes = [], isLoading } = useQuery({
+  const { data: routes = [], isLoading, isError } = useQuery({
     queryKey: ['routes'],
     queryFn: getAllRoutes,
   })
@@ -66,6 +66,10 @@ export default function Sidebar() {
           <div className="flex items-center justify-center h-32">
             <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
           </div>
+        ) : isError ? (
+          <div className="text-center py-8 px-4">
+            <p className="text-red-600">线路数据加载失败，请稍后重试。</p>
+          </div>
         ) : filteredRoutes.length === 0 ? (
           <div className="text-center py-8 px-4">
             <p className="text-gray-500">未找到匹配的线路</p>
@@ -73,7 +77,7 @@ export default function Sidebar() {
         ) : (
           <div className="divide-y divide-gray-100">
             {filteredRoutes.map((route) => {
-              const isVisible = visibleRoutes.length === 0 || visibleRoutes.includes(route.id)
+              const isVisible = !hiddenRoutes.includes(route.id)
               const isSelected = selectedRoute?.id === route.id
 
               return (
@@ -124,6 +128,7 @@ export default function Sidebar() {
                       }}
                       className="ml-2 p-1 hover:bg-gray-200 rounded"
                       title={isVisible ? '隐藏线路' : '显示线路'}
+                      aria-pressed={isVisible}
                     >
                       {isVisible ? (
                         <Eye className="w-5 h-5 text-primary-600" />

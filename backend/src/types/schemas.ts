@@ -17,6 +17,8 @@ export const CreateRouteSchema = z.object({
   stopIds: z.array(z.string()).min(2),
 })
 
+export const UpdateRouteSchema = CreateRouteSchema.partial()
+
 export const CreateStopSchema = z.object({
   name: z.string().min(1),
   latitude: z.number().min(-90).max(90),
@@ -26,4 +28,5 @@ export const CreateStopSchema = z.object({
 
 export type RouteQuery = z.infer<typeof RouteQuerySchema>
 export type CreateRouteInput = z.infer<typeof CreateRouteSchema>
+export type UpdateRouteInput = z.infer<typeof UpdateRouteSchema>
 export type CreateStopInput = z.infer<typeof CreateStopSchema>
